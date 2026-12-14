@@ -1,14 +1,15 @@
 # Architecture & Crates
 
-JITS-XSLT-Solution is organized as a 5-crate Cargo workspace (Rust Edition 2021, MSRV 1.80 for core crates) plus a standalone `fuzz/` crate.
+JITS-XSLT-Solution is organized as a 6-crate Cargo workspace (Rust Edition 2021, MSRV 1.80 for core crates) plus a standalone `fuzz/` crate.
 
 ## Workspace Layout
 
 | Crate | Role | `unsafe` Policy | Status |
 |---|---|---|---|
 | `crates/jits-xslt-tree` | Arena XML/XPath data model, hardened `xml` v1.4.0 parser, internal DTD metadata, multi-document `DocumentStore` | `#![forbid(unsafe_code)]` | Complete (Steps 2.1, 2.2, PR #15) |
-| `crates/jits-xslt-xpath` | XPath 1.0 lexer, recursive-descent parser, 13-axis evaluator, 27 core functions, execution & text limits | `#![forbid(unsafe_code)]` | Complete through Step 2.5 (PRs #8, #9, #15, #17) |
-| `crates/jits-xslt-core` | XSLT 1.0 stylesheet compiler, pattern matcher, template dispatch, keys, sorting, serialization | `#![forbid(unsafe_code)]` | Scaffolded — starts in Phase 3 |
+| `crates/jits-xslt-xpath` | XPath 1.0 lexer, recursive-descent parser, 13-axis evaluator, 27 core functions, execution & text limits | `#![forbid(unsafe_code)]` | **Gate 2 Complete — 100% on 437-case suite** (PRs #8, #9, #15, #17–#19) |
+| `crates/jits-xslt-conformance` | Internal (`publish = false`) XPath 1.0 conformance runner & `--queries` differential driver | `#![forbid(unsafe_code)]` | Complete (PRs #18, #19) |
+| `crates/jits-xslt-core` | XSLT 1.0 stylesheet compiler, pattern matcher, template dispatch, keys, sorting, serialization | `#![forbid(unsafe_code)]` | Scaffolded — **starts in Phase 3** |
 | `crates/jits-xslt-cli` | `xsltproc`-style CLI binary (`jits-xslt`) | `#![forbid(unsafe_code)]` | Scaffolded + smoke-tested in CI |
 | `crates/jits-xslt-wasm` | Browser `XSLTProcessor` polyfill via `wasm-bindgen` | Checked on `wasm32-unknown-unknown` in CI | Scaffolded — builds in Phase 4 |
 | `fuzz/` | `cargo-fuzz` / libFuzzer targets (`parse_xml`, `parse_xpath`, `eval_xpath`) | Standalone fuzz crate | Active in nightly CI |

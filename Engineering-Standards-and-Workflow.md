@@ -7,7 +7,7 @@
 3. **Protected `main` Branch**: Pull requests required, all CI checks passing, no direct pushes.
 4. **Conventional Commits**: Small, meaningful commits (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`), enforced in CI on PR titles.
 5. **PR Discipline**: Clear summary, linked issues, verification output/benchmarks, reviewed before squash merge.
-6. **Automated CI/CD**: Workspace tests, formatting, linting, `wasm32` build verification, `cargo-deny`, `cargo-audit`, Socket Security, and harness smoke checks.
+6. **Automated CI/CD**: Workspace tests, formatting, linting, `wasm32` build verification, `cargo-deny`, `cargo-audit`, Socket Security, XPath 1.0 conformance gate, `libxml2` differential check, and harness smoke checks.
 7. **Secrets Hygiene**: No secrets in Git; Secret Scanning and Push Protection enabled.
 8. **Governance Files**: `README.md`, `LICENSE-MIT`, `LICENSE-APACHE`, `CONTRIBUTING.md`, `.github/CODEOWNERS`, `SECURITY.md`, `.gitignore`.
 9. **Regression Test Rule**: Every `fix:` PR must include a failing-before / passing-after regression test.
@@ -28,6 +28,9 @@ cargo clippy --workspace --all-targets -- -D warnings
 # Run all workspace tests & doctests
 cargo test --workspace --all-targets
 cargo test --workspace --doc
+
+# Run the XPath 1.0 conformance suite (90% per-section gate)
+cargo run -p jits-xslt-conformance
 
 # Verify WASM target build
 cargo check --target wasm32-unknown-unknown -p jits-xslt-wasm

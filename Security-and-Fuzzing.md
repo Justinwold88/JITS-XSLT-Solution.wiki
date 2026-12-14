@@ -4,8 +4,9 @@ Security is a first-class design requirement of JITS-XSLT-Solution, targeting dr
 
 ## Memory Safety & Supply-Chain Hygiene
 
-- **`#![forbid(unsafe_code)]`**: Enforced in `jits-xslt-tree`, `jits-xslt-xpath`, `jits-xslt-core`, and `jits-xslt-cli`, and verified on every PR by `scripts/check_safety.py`.
+- **`#![forbid(unsafe_code)]`**: Enforced in `jits-xslt-tree`, `jits-xslt-xpath`, `jits-xslt-core`, `jits-xslt-cli`, and `jits-xslt-conformance`, and verified on every PR by `scripts/check_safety.py`.
 - **Minimal dependencies**: Only `xml` v1.4.0 (pure Rust, MIT) in core crates and `wasm-bindgen` v0.2 in `jits-xslt-wasm`.
+- **Hash-pinned Python CI tooling**: Differential testing installs `lxml==6.1.3` from `scripts/requirements-xpath-diff.txt` pinned with 175 SHA-256 wheel hashes.
 - **CI security checks**: `cargo-deny` (licenses, advisories, bans), `cargo-audit`, and Socket Security run on every pull request.
 
 ## Built-In Resource Limits
