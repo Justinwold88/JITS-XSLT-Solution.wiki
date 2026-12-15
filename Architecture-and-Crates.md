@@ -1,18 +1,19 @@
 # Architecture & Crates
 
-JITS-XSLT-Solution is organized as a 6-crate Cargo workspace (Rust Edition 2021, MSRV 1.80 for core crates) plus a standalone `fuzz/` crate.
+JITS-XSLT-Solution is organized as a 6-crate Cargo workspace (Rust Edition 2021, MSRV 1.80 for core crates), a Chrome/Edge Manifest V3 extension (`extensions/chromium/`), and a standalone `fuzz/` crate.
 
 ## Workspace Layout
 
-| Crate | Role | `unsafe` Policy | Status |
+| Crate / Component | Role | `unsafe` Policy | Status |
 |---|---|---|---|
-| `crates/jits-xslt-tree` | Arena XML/XPath data model, hardened `xml` v1.4.0 parser, internal DTD metadata, multi-document `DocumentStore` | `#![forbid(unsafe_code)]` | Complete (Steps 2.1, 2.2, PR #15) |
+| `crates/jits-xslt-tree` | Arena XML/XPath data model, hardened `xml` v1.4.0 parser, internal DTD metadata, multi-document `DocumentStore` | `#![forbid(unsafe_code)]` | **Complete** (Steps 2.1, 2.2, PR #15) |
 | `crates/jits-xslt-xpath` | XPath 1.0 lexer, recursive-descent parser, 13-axis evaluator, 27 core functions, execution & text limits | `#![forbid(unsafe_code)]` | **Gate 2 Complete — 100% on 437-case suite** (PRs #8, #9, #15, #17–#19) |
-| `crates/jits-xslt-conformance` | Internal (`publish = false`) XPath 1.0 conformance runner & `--queries` differential driver | `#![forbid(unsafe_code)]` | Complete (PRs #18, #19) |
-| `crates/jits-xslt-core` | XSLT 1.0 stylesheet compiler, pattern matcher, template dispatch, keys, sorting, serialization | `#![forbid(unsafe_code)]` | Scaffolded — **starts in Phase 3** |
-| `crates/jits-xslt-cli` | `xsltproc`-style CLI binary (`jits-xslt`) | `#![forbid(unsafe_code)]` | Scaffolded + smoke-tested in CI |
-| `crates/jits-xslt-wasm` | Browser `XSLTProcessor` polyfill via `wasm-bindgen` | Checked on `wasm32-unknown-unknown` in CI | Scaffolded — builds in Phase 4 |
-| `fuzz/` | `cargo-fuzz` / libFuzzer targets (`parse_xml`, `parse_xpath`, `eval_xpath`) | Standalone fuzz crate | Active in nightly CI |
+| `crates/jits-xslt-conformance` | Internal (`publish = false`) XPath 1.0 conformance runner & `--queries` differential driver | `#![forbid(unsafe_code)]` | **Complete** (PRs #18, #19) |
+| `crates/jits-xslt-core` | XSLT 1.0 compiler, pattern matcher, runtime, sorting, keys, numbering, `document()`, XML/HTML/Text serializers | `#![forbid(unsafe_code)]` | **Gate 3 Complete — 82.92% W3C XSLT 1.0** (PRs #22–#43) |
+| `crates/jits-xslt-cli` | `xsltproc`-style CLI binary (`jits-xslt`) with `--stringparam`, `-o`, `--allow-external-resources`, `--max-output-bytes` | `#![forbid(unsafe_code)]` | **Gate 3 Complete** (PR #43; `scan` SARIF subcommand in PR #44) |
+| `crates/jits-xslt-wasm` | Browser WASM engine (`transform_with_limits`, `WasmXsltProcessor`) via `wasm-bindgen` | Checked on `wasm32-unknown-unknown` in CI | **Wired into MV3 extension** (PR #39); npm `XSLTProcessor` polyfill in Phase 4 |
+| `extensions/chromium/` | Chrome / Microsoft Edge Manifest V3 toggle extension for `<?xml-stylesheet?>` pages | Pure JS + `jits-xslt-wasm` | **Verified live in Microsoft Edge** (PRs #26, #39, #40) |
+| `fuzz/` | `cargo-fuzz` / libFuzzer targets (`parse_xml`, `parse_xpath`, `eval_xpath`, `transform_xslt`) | Standalone fuzz crate | **Active in nightly CI** (0 crashes across 1M+ runs each) |
 
 ## Data Model (`jits-xslt-tree`)
 
@@ -28,18 +29,22 @@ JITS-XSLT-Solution is organized as a 6-crate Cargo workspace (Rust Edition 2021,
 - Extracts internal DTD metadata (`dtd.rs`) to support `Document::element_by_id()` (for XPath `id()`) and `Document::unparsed_entity_uri()` (for XSLT `unparsed-entity-uri()`).
 
 ### Multi-Document Support (`DocId`, `NodeRef`, `DocumentStore`)
-- Introduced in PR #15 and documented in [ADR-0006](https://github.com/Justinwold88/JITS-XSLT-Solution/blob/main/docs/adr/0006-multi-document-node-ref.md) ahead of XSLT `document()`.
+- Introduced in PR #15 and documented in [ADR-0006](https://github.com/Justinwold88/JITS-XSLT-Solution/blob/main/docs/adr/0006-multi-document-node-ref.md), now powering XSLT `document()` via per-transform `OnceCell` caching (`TransformDocuments` in `jits-xslt-core/src/documents.rs`).
 - Every node reference in XPath is a `NodeRef { doc: DocId, node: NodeId }` (8 bytes).
-- `DocumentStore` abstracts lookup across multiple parsed documents (`Document` implements `DocumentStore` for single-document use; `DocumentPool` holds multi-document sets).
+- `DocumentStore` abstracts lookup across multiple parsed documents (`Document` implements `DocumentStore` for single-document use; `DocumentPool` / `TransformDocuments` hold multi-document sets).
 - Node-sets are strictly sorted and deduplicated in deterministic `(DocId, NodeId)` order.
 
 ## Architecture Decision Records (ADRs)
 
 Full ADRs live in [`docs/adr/`](https://github.com/Justinwold88/JITS-XSLT-Solution/blob/main/docs/adr/README.md):
 
-- **ADR-0001** — Workspace structure & crate boundaries
-- **ADR-0002** — XML parser selection (`xml` v1.4.0 behind `XmlParser` trait, updated in PR #7)
-- **ADR-0003** — Arena DOM & node model
-- **ADR-0004** — Security defaults & resource limits
-- **ADR-0005** — Conformance & differential testing strategy
-- **ADR-0006** — Multi-document `NodeRef`, `DocId`, `DocumentStore`, and deterministic `(DocId, NodeId)` ordering (PR #16)
+- **[ADR-0001](https://github.com/Justinwold88/JITS-XSLT-Solution/blob/main/docs/adr/0001-arena-xml-tree.md)** — Arena-Allocated XML Tree with Integer Node IDs
+- **[ADR-0002](https://github.com/Justinwold88/JITS-XSLT-Solution/blob/main/docs/adr/0002-xml-parser-trait-and-dtd.md)** — Swappable Rust XML Parser Trait & Internal DTD Strategy
+- **[ADR-0003](https://github.com/Justinwold88/JITS-XSLT-Solution/blob/main/docs/adr/0003-string-interning.md)** — String Interning for Element, Attribute, and Namespace Names
+- **[ADR-0004](https://github.com/Justinwold88/JITS-XSLT-Solution/blob/main/docs/adr/0004-libxslt-error-parity-and-security.md)** — `libxslt` Error-Recovery Parity & Secure-by-Default Execution
+- **[ADR-0005](https://github.com/Justinwold88/JITS-XSLT-Solution/blob/main/docs/adr/0005-sync-core-resource-loader.md)** — Synchronous Core `ResourceLoader` Trait vs. Async Browser Fetch
+- **[ADR-0006](https://github.com/Justinwold88/JITS-XSLT-Solution/blob/main/docs/adr/0006-multi-document-node-ref.md)** — Multi-Document Node References (`NodeRef`) and `DocumentStore`
+- **[ADR-0007](https://github.com/Justinwold88/JITS-XSLT-Solution/blob/main/docs/adr/0007-xslt-compiled-ir-and-patterns.md)** — Compiled XSLT 1.0 Stylesheet IR and Bottom-Up Pattern Matching
+- **[ADR-0008](https://github.com/Justinwold88/JITS-XSLT-Solution/blob/main/docs/adr/0008-xslt-runtime-result-tree-and-dispatch.md)** — XSLT 1.0 Runtime Execution, Result Tree Construction, and Serialization
+- **[ADR-0009](https://github.com/Justinwold88/JITS-XSLT-Solution/blob/main/docs/adr/0009-step-3-3-sorting-keys-numbering-formatting-whitespace-and-attribute-sets.md)** — Step 3.3: Sorting, Keys, Numbering, Decimal Formatting, Source Whitespace, and Attribute Sets
+- **[ADR-0010](https://github.com/Justinwold88/JITS-XSLT-Solution/blob/main/docs/adr/0010-step-3-4-document-functions-namespace-alias-html-meta-cli-and-gate-3.md)** — Step 3.4: `document()`, `generate-id()`, `unparsed-entity-uri()`, `xsl:namespace-alias`, HTML §16.2 `<meta>`, CLI/Fuzz Polish, and Gate 3

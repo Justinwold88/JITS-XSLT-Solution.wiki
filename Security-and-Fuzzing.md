@@ -27,6 +27,10 @@ Security is a first-class design requirement of JITS-XSLT-Solution, targeting dr
 - `max_depth`: **1,000** evaluation nesting levels (verified against 1 MiB stack probes).
 - **Text step accounting (`Context::charge_text`)**: Charges 1 step per 8 bytes of text copied or created (`string_value`, string literals, variable strings, `concat()`, and core string functions), capping total text allocation per evaluation at ~800 MB.
 
+### XSLT Engine (`EngineConfig::secure_defaults()`)
+- `allow_external_resources`: **`false` by default** — blocks `xsl:include`, `xsl:import`, and `document()` external fetches unless explicitly opted in (`--allow-external-resources` in CLI or a custom `ResourceLoader`).
+- Bounded template recursion depth, output byte budget (`--max-output-bytes`), and per-transform `OnceCell` document caching (`TransformDocuments`).
+
 ## Adversarial XML Security Suite (`tests/security/xml/`)
 
 12 hostile XML fixtures tested automatically in `security_suite.rs`:
@@ -44,6 +48,10 @@ Security is a first-class design requirement of JITS-XSLT-Solution, targeting dr
 11. `11-multi-root.xml` — Multiple root elements
 12. `12-invalid-xml-ns-rebind.xml` — Invalid rebinding of reserved `xml:` namespace
 
+## Static XML/XSLT Security Scanner (`jits-xslt scan`, PR #44)
+
+A self-hosted `jits-xslt scan` CLI subcommand and composite GitHub Action (`.github/actions/jits-xslt-scan/action.yml`) emitting human-readable text or **SARIF 2.1.0** for GitHub Code Scanning, covering 6 CWE-mapped rules (`JITS-SEC-001` through `JITS-SEC-006`: XXE, entity expansion bombs, external XSLT fetches, `disable-output-escaping` XSS, legacy script/file-write extensions, and strict `XmlRsParser` structure errors) with `--fail-on` severity gating.
+
 ## Continuous Fuzzing (`fuzz/` & `.github/workflows/fuzz-nightly.yml`)
 
 | Fuzz Target | What It Tests | Status |
@@ -51,3 +59,4 @@ Security is a first-class design requirement of JITS-XSLT-Solution, targeting dr
 | `parse_xml` | Arbitrary byte streams into `XmlRsParser::with_secure_defaults()` | Active nightly, 0 crashes |
 | `parse_xpath` | Arbitrary UTF-8 strings into `jits_xslt_xpath::parse()` | Active nightly, 0 crashes |
 | `eval_xpath` | Arbitrary XML + XPath pairs under bounded `EvalLimits`; asserts strictly sorted, deduplicated node-set invariants | Active nightly, 0 crashes (1,002,012+ inputs verified) |
+| `transform_xslt` | Arbitrary XSLT + XML pairs through `Stylesheet::compile` and `transform_to_bytes_with_options` under bounded `EngineConfig` | Active nightly, 0 crashes (1,350,000+ inputs verified) |

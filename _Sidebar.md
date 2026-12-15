@@ -2,6 +2,7 @@
 
 - [[Home]]
 - [[Architecture & Crates|Architecture-and-Crates]]
+- [[XSLT 1.0 Engine|XSLT-1.0-Engine]]
 - [[XPath 1.0 Engine|XPath-1.0-Engine]]
 - [[Security & Fuzzing|Security-and-Fuzzing]]
 - [[Roadmap & Progress|Roadmap-and-Progress]]
