@@ -9,10 +9,12 @@ JITS-XSLT-Solution is organized as a 6-crate Cargo workspace (Rust Edition 2021,
 | `crates/jits-xslt-tree` | Arena XML/XPath data model, hardened `xml` v1.4.0 parser, internal DTD metadata, multi-document `DocumentStore` | `#![forbid(unsafe_code)]` | **Complete** (Steps 2.1, 2.2, PR #15) |
 | `crates/jits-xslt-xpath` | XPath 1.0 lexer, recursive-descent parser, 13-axis evaluator, 27 core functions, execution & text limits | `#![forbid(unsafe_code)]` | **Gate 2 Complete — 100% on 437-case suite** (PRs #8, #9, #15, #17–#19) |
 | `crates/jits-xslt-conformance` | Internal (`publish = false`) XPath 1.0 conformance runner & `--queries` differential driver | `#![forbid(unsafe_code)]` | **Complete** (PRs #18, #19) |
-| `crates/jits-xslt-core` | XSLT 1.0 compiler, pattern matcher, runtime, sorting, keys, numbering, `document()`, XML/HTML/Text serializers | `#![forbid(unsafe_code)]` | **Gate 3 Complete — 82.92% W3C XSLT 1.0** (PRs #22–#43) |
-| `crates/jits-xslt-cli` | `xsltproc`-style CLI binary (`jits-xslt`) with `--stringparam`, `-o`, `--allow-external-resources`, `--max-output-bytes` | `#![forbid(unsafe_code)]` | **Gate 3 Complete** (PR #43; `scan` SARIF subcommand in PR #44) |
-| `crates/jits-xslt-wasm` | Browser WASM engine (`transform_with_limits`, `WasmXsltProcessor`) via `wasm-bindgen` | Checked on `wasm32-unknown-unknown` in CI | **Wired into MV3 extension** (PR #39); npm `XSLTProcessor` polyfill in Phase 4 |
-| `extensions/chromium/` | Chrome / Microsoft Edge Manifest V3 toggle extension for `<?xml-stylesheet?>` pages | Pure JS + `jits-xslt-wasm` | **Verified live in Microsoft Edge** (PRs #26, #39, #40) |
+| `crates/jits-xslt-core` | XSLT 1.0 compiler, pattern matcher, runtime, sorting, keys, numbering, `document()`, XML/HTML/Text serializers | `#![forbid(unsafe_code)]` | **Gate 3 Complete — 83.22% W3C XSLT 1.0, 100% `libxslt` parity** (PRs #22–#46) |
+| `crates/jits-xslt-cli` | `xsltproc`-style CLI (`jits-xslt`) + `jits-xslt scan` static XML/XSLT security scanner (SARIF 2.1.0) | `#![forbid(unsafe_code)]` | **Complete** (PRs #43, #44) |
+| `crates/jits-xslt-wasm` | Browser WASM engine (`WasmXsltProcessor`, `MapResourceLoader`) via `wasm-bindgen` + `[profile.wasm-release]` | Checked on `wasm32-unknown-unknown` in CI | **Gate 4 Complete — 222.5 KiB gzip-9** (PRs #39, #47, #49, #50) |
+| `packages/jits-xslt-polyfill/` | Drop-in browser `XSLTProcessor` npm polyfill + recursive async preloader + `.d.ts` | Pure JS/TS + `jits-xslt-wasm` | **Gate 4 Complete** (PR #47) |
+| `extensions/chromium/` | Chrome / Microsoft Edge MV3 toggle extension with async preloader & store packager (`230.0 KiB` ZIP) | Pure JS + `jits-xslt-wasm` | **Gate 4 Complete** (PRs #26, #39, #40, #48) |
+| `dashboard/playground.html` | Live client-side WASM XSLT 1.0 playground deployed to GitHub Pages | Pure HTML/JS + `jits-xslt-wasm` | **Live** (PRs #49, #50) |
 | `fuzz/` | `cargo-fuzz` / libFuzzer targets (`parse_xml`, `parse_xpath`, `eval_xpath`, `transform_xslt`) | Standalone fuzz crate | **Active in nightly CI** (0 crashes across 1M+ runs each) |
 
 ## Data Model (`jits-xslt-tree`)

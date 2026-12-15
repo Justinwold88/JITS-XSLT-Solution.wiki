@@ -11,5 +11,6 @@
 ---
 **Live Links**
 - [Repository](https://github.com/Justinwold88/JITS-XSLT-Solution)
+- [Live WASM Playground](https://justinwold88.github.io/JITS-XSLT-Solution/playground.html)
 - [Conformance Dashboard](https://justinwold88.github.io/JITS-XSLT-Solution/)
 - [ADR Index](https://github.com/Justinwold88/JITS-XSLT-Solution/blob/main/docs/adr/README.md)

@@ -1,6 +1,6 @@
 # XSLT 1.0 Engine (`jits-xslt-core`)
 
-`jits-xslt-core` implements a pure-Rust, `#![forbid(unsafe_code)]` **XSLT 1.0** compiler, evaluator, and serializer built on top of `jits-xslt-tree` and `jits-xslt-xpath`. Gate 3 passed at `759cbb8` (PR #43) with **82.92%** applicable W3C XSLT 1.0 conformance and **95.0%** canonical `libxslt` differential parity in CI.
+`jits-xslt-core` implements a pure-Rust, `#![forbid(unsafe_code)]` **XSLT 1.0** compiler, evaluator, and serializer built on top of `jits-xslt-tree` and `jits-xslt-xpath`. As of Gate 4 (`94f86ab`), it achieves **83.22%** (`1,686 / 2,026`) applicable W3C XSLT 1.0 conformance, **100.0%** (`20 / 20`) canonical `libxslt` differential parity, **2.2×** faster native execution than `xsltproc`, and a **222.5 KiB gzip-9** WASM bundle.
 
 ## Architecture & Implementation Stages
 
@@ -20,7 +20,7 @@
    - HTML §16.2 `<head>` `<meta http-equiv="Content-Type">` injection and `US-ASCII` / `ISO-8859-1` output encodings.
    - `xsltproc`-style CLI flags (`--stringparam`, `-o`/`--output`, `--allow-external-resources`, `--max-output-bytes`).
 
-## Gate 3 W3C XSLT 1.0 Conformance (`759cbb8`)
+## W3C XSLT 1.0 Conformance (`main` @ `94f86ab`)
 
 Measured live on the [conformance dashboard](https://justinwold88.github.io/JITS-XSLT-Solution/) (Gate 3 threshold: **≥ 80.0%** / 1,621 tests):
 
@@ -29,17 +29,17 @@ Measured live on the [conformance dashboard](https://justinwold88.github.io/JITS
 | `expr` | 420 | 438 | **95.9%** | 18 |
 | `attr` | 167 | 175 | **95.4%** | 8 |
 | `fn` | 357 | 391 | **91.3%** | 34 |
-| `decl` | 143 | 167 | **85.6%** | 24 |
+| `decl` | 144 | 167 | **86.2%** | 23 |
 | `type` | 294 | 373 | **78.8%** | 79 |
-| `misc` | 64 | 99 | **64.6%** | 35 |
-| `insn` | 235 | 383 | **61.4%** | 148 |
-| **Total** | **1,680** | **2,026** | **82.92%** | **346** |
+| `misc` | 67 | 99 | **67.7%** | 32 |
+| `insn` | 237 | 383 | **61.9%** | 146 |
+| **Total** | **1,686** | **2,026** | **83.22%** | **340** |
 
 *(12,575 non-XSLT-1.0 / streaming / XSLT 2.0+ tests are skipped as not applicable.)*
 
 ## `libxslt` Differential Parity
 
-- **CI (`scripts/diff_libxslt.py`)**: **19 / 20 (`95.0%`)** canonical parity (`3` exact, `16` canonical; `20 / 20` exit `0`) across the 20-pair real-world corpus (RSS/Atom, DocBook, TEI, SVG, XHTML, invoices, sitemaps).
+- **CI (`scripts/diff_libxslt.py`)**: **20 / 20 (`100.0%`)** canonical parity (`3` exact, `17` canonical) across the 20-pair real-world corpus (`corpus/`), running **2.2× faster than `xsltproc`** (`28.56 ms` vs. `62.93 ms` total median via `scripts/benchmark.py`).
 - **Single CI diff (`01-rss2-feed.xsl`)**: Ubuntu CI's newer `xsltproc` emits HTML5 `<meta charset="UTF-8">`, whereas `jits-xslt` follows XSLT 1.0 §16.2 (`<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">`), matching `20 / 20` (`100%`) against `xsltproc 1.1.39` locally.
 
 ## WASM Front End & Chrome/Edge MV3 Extension
